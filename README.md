@@ -20,9 +20,10 @@ Build for the appropriate board profile when these requirements differ.
 
 ## Get or build the firmware
 
-Download `bpi-r3-sd.fip` and `SHA256SUMS` from
+Download `bpi-r3-sd.fip` from
 [GitHub Releases](https://github.com/openlepus/openlepus-uboot/releases).
-The release also includes the corresponding source bundle. OpenLepus pins
+The tag identifies the adapter and the Makefile pins the upstream sources.
+OpenLepus pins
 the release and checksum for its [standalone QEMU test](https://github.com/openlepus/openlepus/blob/main/docs/testing.md#verify-standalone-u-boot-rescue-in-qemu).
 
 On Ubuntu 24.04, install the build tools once:
@@ -40,8 +41,9 @@ make -j"$(nproc)"
 Make downloads and checksums the pinned OpenWrt 25.12.6, U-Boot 2025.10 and
 TF-A inputs, then writes `build/bpi-r3-sd.fip`. Pair it with the original SD
 BL2. Use a disposable QEMU card for evaluation. Manual GitHub Actions runs
-build the same package as a workflow artifact. Pushing a version tag publishes
-the firmware, checksums and source bundle to GitHub Releases.
+build the same package as a workflow artifact. Pushing a tag such as
+`openlepus-uboot-20261220-r1` triggers GitHub Actions to publish the FIP.
+Tags use `openlepus-uboot-YYYYMMDD-rN`, where `N` is the revision for that date.
 
 ## Standalone ABI
 

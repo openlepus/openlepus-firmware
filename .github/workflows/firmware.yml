@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ['openlepus-uboot-*']
   pull_request:
 
 permissions:
@@ -20,19 +20,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu bison flex bc device-tree-compiler libssl-dev libgnutls28-dev pkg-config
-      - name: Build firmware and release files
-        run: make -j"$(nproc)" release
+      - name: Build firmware
+        run: make -j"$(nproc)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bpi-r3-sd
-          path: |
-            build/bpi-r3-sd.fip
-            build/firmware-sources.tar.gz
-            build/SHA256SUMS
+          path: build/bpi-r3-sd.fip
           if-no-files-found: error
 
   publish:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/openlepus-uboot-')
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -46,7 +43,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          sha256sum -c SHA256SUMS
-          gh release create "$RELEASE_TAG" bpi-r3-sd.fip firmware-sources.tar.gz SHA256SUMS \
+          if [[ ! "$RELEASE_TAG" =~ ^openlepus-uboot-[0-9]{8}-r[1-9][0-9]*$ ]]; then
+            echo "Expected openlepus-uboot-YYYYMMDD-rN" >&2
+            exit 1
+          fi
+          test -s bpi-r3-sd.fip
+          gh release create "$RELEASE_TAG" bpi-r3-sd.fip \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "$RELEASE_TAG" \
             --notes 'MT7986 BPI-R3 SD FIP with the OpenLepus standalone ABI. BPI-R3 QEMU is the validation target.'

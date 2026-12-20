@@ -22,7 +22,7 @@ else
 fi
 endef
 
-.PHONY: firmware release
+.PHONY: firmware
 firmware:
 	@mkdir -p -- "$(BUILD)" "$(CACHE)"
 	stage=$$(mktemp -d "$(BUILD)/.firmware.XXXXXXXX")
@@ -56,13 +56,3 @@ firmware:
 	test "$$(stat -c %s "$$stage/bpi-r3-sd.fip")" -le 4194304
 	"$$fiptool" info "$$stage/bpi-r3-sd.fip"
 	mv -- "$$stage/bpi-r3-sd.fip" "$(BUILD)/bpi-r3-sd.fip"
-
-release: firmware
-	@stage=$$(mktemp -d "$(BUILD)/.source.XXXXXXXX")
-	trap 'rm -rf -- "$$stage"' EXIT
-	git archive --format=tar HEAD > "$$stage/openlepus-uboot.tar"
-	cp "$(CACHE)"/{openwrt.tar.gz,u-boot-2025.10.tar.bz2,tf-a.tar.gz} "$$stage/"
-	tar -czf "$$stage/firmware-sources.tar.gz" -C "$$stage" openlepus-uboot.tar openwrt.tar.gz u-boot-2025.10.tar.bz2 tf-a.tar.gz
-	mv -- "$$stage/firmware-sources.tar.gz" "$(BUILD)/firmware-sources.tar.gz"
-	(cd "$(BUILD)" && sha256sum bpi-r3-sd.fip firmware-sources.tar.gz) > "$$stage/SHA256SUMS"
-	mv -- "$$stage/SHA256SUMS" "$(BUILD)/SHA256SUMS"
