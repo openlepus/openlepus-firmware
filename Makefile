@@ -7,35 +7,45 @@ SHELL := bash
 BUILD ?= build
 CACHE ?= $(BUILD)/cache
 CROSS_COMPILE ?= aarch64-linux-gnu-
-OPENWRT_COMMIT := 64900e756efa667774214f9c6b17c113222e01f7
-TFA_COMMIT := 78a0dfd927bb00ce973a1f8eb4079df0f755887a
-SD_IMAGE := openwrt-25.12.6-mediatek-filogic-bananapi_bpi-r3-sdcard.img.gz
 
-# Download atomically and recheck cache hits before using them.
-define fetch
-if [[ ! -f "$(CACHE)/$(1)" ]]; then
-    curl -fLsS --retry 3 --output "$$stage/$(1)" "$(2)"
-    printf '%s  %s\n' '$(3)' "$$stage/$(1)" | sha256sum -c
-    mv -- "$$stage/$(1)" "$(CACHE)/$(1)"
-else
-    printf '%s  %s\n' '$(3)' "$(CACHE)/$(1)" | sha256sum -c
-fi
-endef
+include sources.mk
 
-.PHONY: firmware
-firmware:
-	@mkdir -p -- "$(BUILD)" "$(CACHE)"
-	stage=$$(mktemp -d "$(BUILD)/.firmware.XXXXXXXX")
+.PHONY: firmware sources FORCE
+firmware: $(BUILD)/bpi-r3-sd.fip | sources
+
+# Existing cache entries are checked before use without making the build stale.
+sources: $(addprefix $(CACHE)/,$(ARCHIVES))
+	@printf '%s\n' $(foreach a,$(ARCHIVES),'$(sha-$(a))  $(CACHE)/$(a)') | sha256sum -c
+
+$(addprefix $(CACHE)/,$(ARCHIVES)):
+	@mkdir -p -- "$(@D)"
+	temp=$$(mktemp "$@.XXXXXXXX")
+	trap 'rm -f -- "$$temp"' EXIT
+	legacy="$(CACHE)/$(legacy-$(@F))"
+	if [[ -f "$$legacy" ]] && printf '%s  %s\n' '$(sha-$(@F))' "$$legacy" | sha256sum -c --status; then
+	    cp --reflink=auto -- "$$legacy" "$$temp"
+	else
+	    curl -fLsS --retry 3 --output "$$temp" "$(url-$(@F))"
+	fi
+	printf '%s  %s\n' '$(sha-$(@F))' "$$temp" | sha256sum -c
+	mv -- "$$temp" "$@"
+
+$(BUILD)/toolchain: FORCE
+	@mkdir -p -- "$(@D)"
+	temp=$$(mktemp "$@.XXXXXXXX")
+	trap 'rm -f -- "$$temp"' EXIT
+	{
+	    command -v "$(CROSS_COMPILE)gcc"
+	    "$(CROSS_COMPILE)gcc" --version | sed -n '1p'
+	} > "$$temp"
+	if ! cmp -s -- "$$temp" "$@"; then mv -- "$$temp" "$@"; fi
+
+$(BUILD)/u-boot.bin: Makefile sources.mk standalone_api.c standalone_abi.h $(BUILD)/toolchain $(CACHE)/$(OPENWRT_ARCHIVE) $(CACHE)/$(UBOOT_ARCHIVE) | sources
+	@stage=$$(mktemp -d "$(BUILD)/.uboot.XXXXXXXX")
 	trap 'rm -rf -- "$$stage"' EXIT
-	$(call fetch,openwrt.tar.gz,https://codeload.github.com/openwrt/openwrt/tar.gz/$(OPENWRT_COMMIT),c80b17d67a75b3a647d82187329bfdbf83b237f895d45b2beae3aad8a73f813a)
-	$(call fetch,u-boot-2025.10.tar.bz2,https://sources.openwrt.org/u-boot-2025.10.tar.bz2,b4f032848e56cc8f213ad59f9132c084dbbb632bc29176d024e58220e0efdf4a)
-	$(call fetch,tf-a.tar.gz,https://codeload.github.com/mtk-openwrt/arm-trusted-firmware/tar.gz/$(TFA_COMMIT),571786d512856ed58f61ab95c404b22685135a5795664f9a724117faa87a4b5d)
-	$(call fetch,$(SD_IMAGE),https://downloads.openwrt.org/releases/25.12.6/targets/mediatek/filogic/$(SD_IMAGE),47dd1a7d09a61accfdddfded1a7a2968b4fe008a77bdd08ee07fecafec6282cf)
-
-	mkdir -- "$$stage/u-boot" "$$stage/openwrt" "$$stage/tf-a"
-	tar -xf "$(CACHE)/openwrt.tar.gz" --strip-components=1 -C "$$stage/openwrt"
-	tar -xf "$(CACHE)/u-boot-2025.10.tar.bz2" --strip-components=1 -C "$$stage/u-boot"
-	tar -xf "$(CACHE)/tf-a.tar.gz" --strip-components=1 -C "$$stage/tf-a"
+	mkdir -- "$$stage/u-boot" "$$stage/openwrt"
+	tar -xf "$(CACHE)/$(OPENWRT_ARCHIVE)" --strip-components=1 -C "$$stage/openwrt"
+	tar -xf "$(CACHE)/$(UBOOT_ARCHIVE)" --strip-components=1 -C "$$stage/u-boot"
 	export LC_ALL=C
 	for patch_file in "$$stage"/openwrt/package/boot/uboot-mediatek/patches/*.patch; do
 	    patch --batch --forward -d "$$stage/u-boot" -p1 < "$$patch_file"
@@ -46,13 +56,28 @@ firmware:
 	$(MAKE) -C "$$stage/u-boot" CROSS_COMPILE="$(CROSS_COMPILE)" mt7986a_bpi-r3-sd_defconfig
 	"$$stage/u-boot/scripts/config" --file "$$stage/u-boot/.config" --disable TOOLS_LIBCRYPTO --set-str LOCALVERSION -openlepus
 	$(MAKE) -C "$$stage/u-boot" CROSS_COMPILE="$(CROSS_COMPILE)" u-boot.bin
-	$(MAKE) -C "$$stage/tf-a/tools/fiptool"
+	mv -- "$$stage/u-boot/u-boot.bin" "$@"
 
+$(BUILD)/fiptool: Makefile sources.mk $(CACHE)/$(TFA_ARCHIVE) | sources
+	@mkdir -p -- "$(@D)"
+	stage=$$(mktemp -d "$(BUILD)/.fiptool.XXXXXXXX")
+	trap 'rm -rf -- "$$stage"' EXIT
+	tar -xf "$(CACHE)/$(TFA_ARCHIVE)" --strip-components=1 -C "$$stage"
+	$(MAKE) -C "$$stage/tools/fiptool"
+	mv -- "$$stage/tools/fiptool/fiptool" "$@"
+
+$(BUILD)/bl31.bin: Makefile sources.mk $(CACHE)/$(SD_IMAGE) $(BUILD)/fiptool | sources
+	@stage=$$(mktemp -d "$(BUILD)/.bl31.XXXXXXXX")
+	trap 'rm -rf -- "$$stage"' EXIT
 	gzip -dc -- "$(CACHE)/$(SD_IMAGE)" > "$$stage/reference.img"
 	dd if="$$stage/reference.img" of="$$stage/reference.fip" bs=512 skip=13312 count=8192 status=none
-	fiptool="$$stage/tf-a/tools/fiptool/fiptool"
-	"$$fiptool" unpack --soc-fw "$$stage/bl31.bin" "$$stage/reference.fip"
-	"$$fiptool" create --soc-fw "$$stage/bl31.bin" --nt-fw "$$stage/u-boot/u-boot.bin" "$$stage/bpi-r3-sd.fip"
+	"$(BUILD)/fiptool" unpack --soc-fw "$$stage/bl31.bin" "$$stage/reference.fip"
+	mv -- "$$stage/bl31.bin" "$@"
+
+$(BUILD)/bpi-r3-sd.fip: Makefile $(BUILD)/u-boot.bin $(BUILD)/fiptool $(BUILD)/bl31.bin | sources
+	@stage=$$(mktemp -d "$(BUILD)/.firmware.XXXXXXXX")
+	trap 'rm -rf -- "$$stage"' EXIT
+	"$(BUILD)/fiptool" create --soc-fw "$(BUILD)/bl31.bin" --nt-fw "$(BUILD)/u-boot.bin" "$$stage/bpi-r3-sd.fip"
 	test "$$(stat -c %s "$$stage/bpi-r3-sd.fip")" -le 4194304
-	"$$fiptool" info "$$stage/bpi-r3-sd.fip"
-	mv -- "$$stage/bpi-r3-sd.fip" "$(BUILD)/bpi-r3-sd.fip"
+	"$(BUILD)/fiptool" info "$$stage/bpi-r3-sd.fip"
+	mv -- "$$stage/bpi-r3-sd.fip" "$@"

@@ -43,7 +43,11 @@ make -j"$(nproc)"
 ```
 
 Make downloads and checksums the pinned OpenWrt 25.12.6, U-Boot 2025.10 and
-TF-A inputs, then writes `build/bpi-r3-sd.fip`. Pair it with the original SD
+TF-A inputs, then writes `build/bpi-r3-sd.fip`. Downloaded inputs remain in
+`build/cache` and are verified on every run. Run `make sources` to prepare
+the cache without compiling. A subsequent build reuses the existing FIP
+when its inputs and toolchain match. GitHub Actions restores the download
+cache using the pinned source list. Pair the FIP with the original SD
 BL2. Use a disposable QEMU card for evaluation. Manual GitHub Actions runs
 build the same package as a workflow artifact. Pushing a tag such as
 `openlepus-uboot-20261220-r1` triggers GitHub Actions to publish the FIP.
