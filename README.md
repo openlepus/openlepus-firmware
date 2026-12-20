@@ -29,7 +29,11 @@ the release and checksum for its [standalone QEMU test](https://github.com/openl
 On Ubuntu 24.04, install the build tools once:
 
 ```sh
-sudo apt-get install build-essential git curl patch xz-utils bzip2 gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu bison flex bc device-tree-compiler libssl-dev libgnutls28-dev pkg-config
+sudo apt-get install \
+  build-essential git curl patch xz-utils bzip2 \
+  gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+  bison flex bc device-tree-compiler \
+  libssl-dev libgnutls28-dev pkg-config
 ```
 
 Build from the repository root:
@@ -47,8 +51,15 @@ Tags use `openlepus-uboot-YYYYMMDD-rN`, where `N` is the revision for that date.
 
 ## Standalone ABI
 
-After loading the application into RAM, run `standaloneapi` followed by
-`go <entry> ${standalone_api_addr}`. The application owns the buffers it passes.
+After loading the application into RAM, run these commands in U-Boot.
+Replace `<entry>` with the application's entry address.
+
+```text
+standaloneapi
+go <entry> ${standalone_api_addr}
+```
+
+The application owns the buffers it passes.
 Receive returns a frame length, zero when the ring is empty, or a negative
 error. Transmit returns zero after the driver has copied the frame into its
 ring. The application closes the network device before returning to U-Boot.
