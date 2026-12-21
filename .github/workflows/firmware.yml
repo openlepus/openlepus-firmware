@@ -26,10 +26,17 @@ jobs:
           sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu bison flex bc device-tree-compiler libssl-dev libgnutls28-dev pkg-config
       - name: Build firmware
         run: make -j"$(nproc)"
+      - name: Build MMC diagnostics
+        run: make -j"$(nproc)" MMC_DEBUG=1 CACHE=build/cache
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bpi-r3-sd
           path: build/bpi-r3-sd.fip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bpi-r3-sd-mmc-debug
+          path: build/mmc-debug/bpi-r3-sd.fip
           if-no-files-found: error
 
   publish:

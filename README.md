@@ -53,6 +53,37 @@ build the same package as a workflow artifact. Pushing a tag such as
 `openlepus-uboot-20261220-r1` triggers GitHub Actions to publish the FIP.
 Tags use `openlepus-uboot-YYYYMMDD-rN`, where `N` is the revision for that date.
 
+## Diagnose an SD read failure
+
+Build an opt-in diagnostic FIP with the pinned OpenWrt driver's MMC error
+logging and manual speed-mode selection enabled:
+
+```sh
+make -j"$(nproc)" MMC_DEBUG=1 CACHE=build/cache
+```
+
+The diagnostic output is `build/mmc-debug/bpi-r3-sd.fip`. Normal builds and
+tagged releases continue to use `build/bpi-r3-sd.fip` with this logging
+disabled. The build fingerprint includes the option even when an explicit
+`BUILD` directory is reused. Use separate build directories for concurrent
+builds.
+
+The driver reports the failed command, argument and return code, which can
+distinguish a failed multi-block read from its following stop command.
+This does not retry an operation, change the default boot mode or repair a
+card. It can change failure-path timing. For a read-only comparison at an
+interrupted U-Boot prompt, `mmc rescan 0` requests legacy mode and
+`mmc rescan 2` requests SD High Speed. Check the actual result with
+`mmc info` before comparing reads. A mode must also be enabled in the board
+device tree. Without `CONFIG_MMC_SPEED_MODE_SET`, accepting the numeric
+argument does not establish that the mode changed.
+
+Pair the diagnostic FIP with the matching SD BL2 and evaluate it on a
+disposable virtual card first. Physical use needs a board-specific,
+recoverable spare TF card and an independent fallback. Preserve the original
+onboard media and the known-good TF image. Do not replace release firmware
+or infer a cold-boot fix from a successful software reset or RAM boot.
+
 ## Standalone ABI
 
 After loading the application into RAM, run these commands in U-Boot.
