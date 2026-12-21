@@ -4,7 +4,14 @@ SHELL := bash
 .ONESHELL:
 .DEFAULT_GOAL := firmware
 
-BUILD ?= build
+MMC_DEBUG ?= 0
+ifneq ($(MMC_DEBUG),0)
+ifneq ($(MMC_DEBUG),1)
+$(error MMC_DEBUG must be 0 or 1)
+endif
+endif
+
+BUILD ?= $(if $(filter 1,$(MMC_DEBUG)),build/mmc-debug,build)
 CACHE ?= $(BUILD)/cache
 CROSS_COMPILE ?= aarch64-linux-gnu-
 
@@ -37,6 +44,7 @@ $(BUILD)/toolchain: FORCE
 	{
 	    command -v "$(CROSS_COMPILE)gcc"
 	    "$(CROSS_COMPILE)gcc" --version | sed -n '1p'
+	    printf 'MMC_MTK_DEBUG=%s\n' '$(MMC_DEBUG)'
 	} > "$$temp"
 	if ! cmp -s -- "$$temp" "$@"; then mv -- "$$temp" "$@"; fi
 
@@ -55,6 +63,8 @@ $(BUILD)/u-boot.bin: Makefile sources.mk standalone_api.c standalone_abi.h $(BUI
 	printf '\nobj-y += openlepus_standalone_api.o\n' >> "$$stage/u-boot/cmd/Makefile"
 	$(MAKE) -C "$$stage/u-boot" CROSS_COMPILE="$(CROSS_COMPILE)" mt7986a_bpi-r3-sd_defconfig
 	"$$stage/u-boot/scripts/config" --file "$$stage/u-boot/.config" --disable TOOLS_LIBCRYPTO --set-str LOCALVERSION -openlepus
+	"$$stage/u-boot/scripts/config" --file "$$stage/u-boot/.config" $(if $(filter 1,$(MMC_DEBUG)),--enable,--disable) MMC_MTK_DEBUG
+	"$$stage/u-boot/scripts/config" --file "$$stage/u-boot/.config" $(if $(filter 1,$(MMC_DEBUG)),--enable,--disable) MMC_SPEED_MODE_SET
 	$(MAKE) -C "$$stage/u-boot" CROSS_COMPILE="$(CROSS_COMPILE)" u-boot.bin
 	mv -- "$$stage/u-boot/u-boot.bin" "$@"
 
