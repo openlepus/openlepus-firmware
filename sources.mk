@@ -21,3 +21,13 @@ legacy-$(OPENWRT_ARCHIVE) := openwrt.tar.gz
 legacy-$(TFA_ARCHIVE) := tf-a.tar.gz
 
 ARCHIVES := $(OPENWRT_ARCHIVE) $(UBOOT_ARCHIVE) $(TFA_ARCHIVE) $(SD_IMAGE)
+
+# The SD production profile follows the OpenWrt release tree.
+SD_COMMIT := 981c978eff636fc7d81f0ed17b00e2a6317c949a
+SD_ARCHIVE := openwrt-$(SD_COMMIT).tar.gz
+SD_SDK := openwrt-toolchain-25.12.6-mediatek-filogic_gcc-14.3.0_musl.Linux-x86_64.tar.zst
+url-$(SD_ARCHIVE) := https://codeload.github.com/openwrt/openwrt/tar.gz/$(SD_COMMIT)
+url-$(SD_SDK) := https://downloads.openwrt.org/releases/25.12.6/targets/mediatek/filogic/$(SD_SDK)
+sha-$(SD_ARCHIVE) := b17aacd2ee31faf64c1d8d99bdb194ae1a4ff68e008ca4f6a504a9985b134174
+sha-$(SD_SDK) := 1f97639d6bc9606d23552f7dd9830e8fb17d4ae478dc7e8dc9e1735cb981dd63
+SD_INPUTS := $(SD_ARCHIVE) $(SD_SDK) $(TFA_ARCHIVE) $(UBOOT_ARCHIVE)
