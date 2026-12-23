@@ -30,6 +30,36 @@ expected by the MMC core. For standard-capacity SD cards the
 after capacity detection so GPT and FIP reads use the correct unit.
 Only the compact BL2 uses these changes.
 
+### Review a compact firmware pair
+
+Run `make -j4 compact-bundle` from a reviewed checkout. The target rebuilds
+in a private temporary directory and stages three files under
+`build/review/`. It does not tag, upload or publish them.
+
+- `bpi-r3-sd.tar.gz` contains BL2, the matching FIP, component checksums
+  and license materials. It is only the SD boot chain. Do not write this
+  archive as a whole disk or substitute a standalone emulator FIP.
+- `bpi-r3-source.tar.gz` contains the compact build recipes, U-Boot
+  configuration, unmodified U-Boot source archive and the two OpenWrt
+  patch sets. The pinned OpenWrt tree, MediaTek TF-A archive and compiler are
+  fetched separately by the build. See the [object inventory](boards/bpi-r3/NOTICE.md).
+- `SHA256SUMS` covers both archives. Check it against a trusted record
+  for the same revision. Keep all three files together.
+
+In a fresh directory containing only these files, verify the pair on
+Linux x86-64 with the compact build prerequisites installed.
+
+```sh
+sha256sum -c SHA256SUMS
+tar -xzf bpi-r3-sd.tar.gz
+tar -xzf bpi-r3-source.tar.gz
+(cd bpi-r3-sd && sha256sum -c firmware.sha256)
+make -C bpi-r3-source -j4 compact
+cmp bpi-r3-source/uboot.config bpi-r3-source/build/compact/uboot.config
+cmp bpi-r3-sd/bl2.img bpi-r3-source/build/compact/bl2.img
+cmp bpi-r3-sd/u-boot.fip bpi-r3-source/build/compact/u-boot.fip
+```
+
 ## Standalone U-Boot profile
 
 This repository adds a versioned interface for standalone applications

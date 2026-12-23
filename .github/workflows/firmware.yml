@@ -22,13 +22,26 @@ jobs:
           sudo apt-get install -y --no-install-recommends bison flex bc device-tree-compiler libssl-dev libgnutls28-dev pkg-config zstd
       - name: Reproduce the SD firmware pair
         run: |
+          make -j"$(nproc)" compact-bundle
+          cd build/review
+          sha256sum -c SHA256SUMS
+          tar -xzf bpi-r3-sd.tar.gz
+          tar -xzf bpi-r3-source.tar.gz
+          (cd bpi-r3-sd && sha256sum -c firmware.sha256)
+          test ! -e bpi-r3-sd/mkimage
+          cd bpi-r3-source
+          cp ../../cache/{tf-a-*.tar.gz,openwrt-toolchain-*.tar.zst,openwrt-*.tar.gz} build/cache/
           make -j"$(nproc)" compact
           make verify-compact
+          cmp uboot.config build/compact/uboot.config
+          cmp ../bpi-r3-sd/bl2.img build/compact/bl2.img
+          cmp ../bpi-r3-sd/u-boot.fip build/compact/u-boot.fip
           test -x build/compact/mkimage
           test -s build/compact/licenses/license.rst
           test -s build/compact/licenses/gpl-2.0.txt
       - name: Reject a mismatched FIP
         run: |
+          cd build/review/bpi-r3-source
           printf x >> build/compact/u-boot.fip
           if make verify-compact; then exit 1; fi
 
