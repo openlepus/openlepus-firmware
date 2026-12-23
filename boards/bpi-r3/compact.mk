@@ -60,6 +60,7 @@ compact: compact-sources
 	mkdir -p "$(SD_OUT)/licenses"
 	cp "$$board/NOTICE.md" "$$board/objects.sha256" stock/docs/license.rst "$(SD_OUT)/licenses/"
 	cp -r uboot/Licenses/. "$(SD_OUT)/licenses/"
+	cp uboot/.config "$(SD_OUT)/uboot.config"
 	cp "$$board/firmware.sha256" "$(SD_OUT)/"
 	cp uboot/tools/mkimage "$(SD_OUT)/"
 	mv out/bl2.img out/u-boot.fip "$(SD_OUT)/"
@@ -67,3 +68,32 @@ compact: compact-sources
 verify-compact:
 	@cd "$(SD_OUT)"
 	sha256sum -c "$(SD_BOARD)/firmware.sha256"
+
+# Stage private review files only. Never copy an existing output directory.
+.PHONY: compact-bundle
+compact-bundle:
+	@export LC_ALL=C TZ=UTC
+	mkdir -p "$(BUILD)"
+	stage=$$(mktemp -d "$(abspath $(BUILD))/.bundle.XXXXXXXX")
+	trap 'rm -rf -- "$$stage"' EXIT
+	$(MAKE) compact BUILD="$$stage/build" CACHE="$(abspath $(CACHE))"
+	mkdir -p "$$stage"/{bpi-r3-sd,bpi-r3-source/{boards/bpi-r3,build/cache},review}
+	cp "$$stage/build/compact"/{bl2.img,u-boot.fip,firmware.sha256} "$$stage/bpi-r3-sd/"
+	cp -r "$$stage/build/compact/licenses" "$$stage/bpi-r3-sd/"
+	cp LICENSE README.md Makefile sources.mk "$$stage/bpi-r3-source/"
+	cp boards/bpi-r3/{compact.mk,cmd.patch,order.patch,NOTICE.md,objects.sha256,firmware.sha256} "$$stage/bpi-r3-source/boards/bpi-r3/"
+	cp "$$stage/build/compact/uboot.config" "$$stage/bpi-r3-source/"
+	cp "$(CACHE)/$(UBOOT_ARCHIVE)" "$$stage/bpi-r3-source/build/cache/"
+	mkdir -p "$$stage/bpi-r3-source/openwrt"
+	tar -xf "$(CACHE)/$(SD_ARCHIVE)" --strip-components=1 -C "$$stage/bpi-r3-source/openwrt" \
+	    openwrt-$(SD_COMMIT)/package/boot/{uboot-mediatek,arm-trusted-firmware-mediatek}/patches
+	cd "$$stage"
+	(cd bpi-r3-sd && sha256sum -c firmware.sha256)
+	for tree in bpi-r3-sd bpi-r3-source; do
+	    tar --sort=name --mtime=@1792273538 --owner=0 --group=0 --numeric-owner \
+	        --mode=u+rwX,go+rX,go-w -cf - "$$tree" | gzip -n > "review/$$tree.tar.gz"
+	done
+	cd review
+	sha256sum bpi-r3-{sd,source}.tar.gz > SHA256SUMS
+	mkdir -p "$(abspath $(BUILD))/review"
+	mv bpi-r3-{sd,source}.tar.gz SHA256SUMS "$(abspath $(BUILD))/review/"
