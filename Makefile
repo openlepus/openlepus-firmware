@@ -24,7 +24,7 @@ firmware: $(BUILD)/bpi-r3-sd.fip | sources
 sources: $(addprefix $(CACHE)/,$(ARCHIVES))
 	@printf '%s\n' $(foreach a,$(ARCHIVES),'$(sha-$(a))  $(CACHE)/$(a)') | sha256sum -c
 
-$(addprefix $(CACHE)/,$(ARCHIVES)):
+$(addprefix $(CACHE)/,$(sort $(ARCHIVES) $(SD_INPUTS))):
 	@mkdir -p -- "$(@D)"
 	temp=$$(mktemp "$@.XXXXXXXX")
 	trap 'rm -f -- "$$temp"' EXIT
@@ -91,3 +91,5 @@ $(BUILD)/bpi-r3-sd.fip: Makefile $(BUILD)/u-boot.bin $(BUILD)/fiptool $(BUILD)/b
 	test "$$(stat -c %s "$$stage/bpi-r3-sd.fip")" -le 4194304
 	"$(BUILD)/fiptool" info "$$stage/bpi-r3-sd.fip"
 	mv -- "$$stage/bpi-r3-sd.fip" "$@"
+
+include boards/bpi-r3/compact.mk

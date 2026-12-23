@@ -1,0 +1,25 @@
+SPDX-License-Identifier: BSD-3-Clause
+
+--- a/drivers/mmc/mmc.c
++++ b/drivers/mmc/mmc.c
+@@ -622,6 +622,20 @@
+ 		return ret;
+ 	}
+
++	/* SDSC capacity uses READ_BL_LEN. GPT and data I/O use 512 bytes. */
++	if (mmc_dev_info->mmc_dev_type == MMC_IS_SD) {
++		NOTICE("SDSC: CSD block %u, switching to 512-byte transfers\n",
++		       mmc_dev_info->block_size);
++		if (mmc_dev_info->block_size < MMC_BLOCK_SIZE) {
++			return -EINVAL;
++		}
++		ret = mmc_send_cmd(MMC_CMD(16), MMC_BLOCK_SIZE, MMC_RESPONSE_R1, NULL);
++		if (ret != 0) {
++			return ret;
++		}
++		mmc_dev_info->block_size = MMC_BLOCK_SIZE;
++	}
++
+ 	if (mmc_dev_info->mmc_dev_type == MMC_IS_EMMC) {
+ 		ret = mmc_set_ios(clk, bus_width);
+ 		if (ret != 0) {

@@ -1,4 +1,36 @@
-# OpenLepus U-Boot
+# OpenLepus firmware
+
+## BPI-R3 compact SD
+
+Use this profile for the MT7986 DDR4 SD boot chain. It builds the SDSC-aware
+BL2 and reproduces the unmodified OpenWrt 25.12.6 BL31 and U-Boot FIP. The
+standalone ABI and MMC debug options below belong to a separate emulator
+profile. They are not part of the production FIP.
+
+On Linux x86-64, install the build dependencies below plus zstd. The target
+downloads a pinned OpenWrt cross toolchain and upstream archives. Verify
+the [input versions](sources.mk), [SD checksums](boards/bpi-r3/firmware.sha256)
+and [third-party notices](boards/bpi-r3/NOTICE.md) when changing inputs.
+
+```sh
+make -j4 compact
+make verify-compact
+```
+
+Use `build/compact/bl2.img` and `build/compact/u-boot.fip` together. The
+directory also contains checksums, license materials and the host mkimage
+tool for FIT assembly. Keep host tools off the card. Neither command
+writes media or publishes artifacts. Run verification before consuming an
+existing build. A failed build can leave previous outputs in place.
+
+The SD controller returns a 136-bit response across four registers. The
+[response patch](boards/bpi-r3/order.patch) presents them in the order
+expected by the MMC core. For standard-capacity SD cards the
+[block size patch](boards/bpi-r3/cmd.patch) selects 512-byte transfers
+after capacity detection so GPT and FIP reads use the correct unit.
+Only the compact BL2 uses these changes.
+
+## Standalone U-Boot profile
 
 This repository adds a versioned interface for standalone applications
 started with U-Boot's `go` command. [OpenLepus](https://github.com/openlepus/openlepus)
@@ -21,7 +53,7 @@ Build for the appropriate board profile when these requirements differ.
 ## Get or build the firmware
 
 Download `bpi-r3-sd.fip` from
-[GitHub Releases](https://github.com/openlepus/openlepus-uboot/releases).
+[GitHub Releases](https://github.com/openlepus/openlepus-firmware/releases).
 The tag identifies the adapter and the Makefile pins the upstream sources.
 OpenLepus pins
 the release and checksum for its [standalone QEMU test](https://github.com/openlepus/openlepus/blob/main/docs/testing.md#verify-standalone-u-boot-rescue-in-qemu).

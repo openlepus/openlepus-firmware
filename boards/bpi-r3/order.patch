@@ -1,0 +1,19 @@
+SPDX-License-Identifier: BSD-3-Clause
+
+--- a/plat/mediatek/apsoc_common/drivers/mmc/mtk-sd.c
++++ b/plat/mediatek/apsoc_common/drivers/mmc/mtk-sd.c
+@@ -410,10 +410,10 @@
+
+ 	if (cmd->resp_type & MMC_RSP_48) {
+ 		if (cmd->resp_type & MMC_RSP_136) {
+-			rsp[0] = mmio_read_32((uintptr_t)&host->base->sdc_resp[3]);
+-			rsp[1] = mmio_read_32((uintptr_t)&host->base->sdc_resp[2]);
+-			rsp[2] = mmio_read_32((uintptr_t)&host->base->sdc_resp[1]);
+-			rsp[3] = mmio_read_32((uintptr_t)&host->base->sdc_resp[0]);
++			rsp[0] = mmio_read_32((uintptr_t)&host->base->sdc_resp[0]);
++			rsp[1] = mmio_read_32((uintptr_t)&host->base->sdc_resp[1]);
++			rsp[2] = mmio_read_32((uintptr_t)&host->base->sdc_resp[2]);
++			rsp[3] = mmio_read_32((uintptr_t)&host->base->sdc_resp[3]);
+ 		} else {
+ 			rsp[0] = mmio_read_32((uintptr_t)&host->base->sdc_resp[0]);
+ 		}

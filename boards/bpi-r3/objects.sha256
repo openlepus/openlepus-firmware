@@ -1,0 +1,4 @@
+678e34aef988e3fb6a4a1ca5464b5b149d5f51400557e33ed2ff20e6b9443ec7  plat/mediatek/apsoc_common/img_dec/roe/release/mtk_plat_key.o
+944fbb47b7d70ce4d9675b47dbd0f6c94a2a209b24794ae89b771b443e807c0f  plat/mediatek/mt7986/drivers/dram/release/dram.o
+a751e9287be25bc154618642b469fa58362f3c21ffc0630395ca8cfbd11aa68d  plat/mediatek/mt7986/drivers/efuse/release/efuse_cmd.o
+19263887abfa89f7d025bb565683331d08d4327bfdd61db9533bc9d4a6ebe576  plat/mediatek/mt7986/drivers/efuse/release/plat_efuse.o
