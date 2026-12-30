@@ -3,7 +3,7 @@
 ## BPI-R3 compact SD
 
 Use this profile for the MT7986 DDR4 SD boot chain. It builds the SDSC-aware
-BL2 and reproduces the unmodified OpenWrt 25.12.6 BL31 and U-Boot FIP. The
+BL2 and pairs the OpenWrt 25.12.6 BL31 with a board-specific U-Boot. The
 standalone ABI and MMC debug options below belong to a separate emulator
 profile. They are not part of the production FIP.
 
@@ -30,6 +30,13 @@ expected by the MMC core. For standard-capacity SD cards the
 after capacity detection so GPT and FIP reads use the correct unit.
 Only the compact BL2 uses these changes.
 
+The [Compact SD clock patch](boards/bpi-r3/sd-clock.patch) keeps U-Boot
+in four-bit SD default speed mode with a 25 MHz ceiling. This applies
+before the first environment read and through FIT and root filesystem
+loading. Linux negotiates its own transfer mode after boot. See
+[the hardware record](https://github.com/openlepus/openlepus/issues/328)
+for the tested cards and remaining limits.
+
 ### Review a compact firmware pair
 
 Run `make -j4 compact-bundle` from a reviewed checkout. The target rebuilds
@@ -40,8 +47,8 @@ in a private temporary directory and stages three files under
   and license materials. It is only the SD boot chain. Do not write this
   archive as a whole disk or substitute a standalone emulator FIP.
 - `bpi-r3-source.tar.gz` contains the compact build recipes, U-Boot
-  configuration, unmodified U-Boot source archive and the two OpenWrt
-  patch sets. The pinned OpenWrt tree, MediaTek TF-A archive and compiler are
+  configuration, unmodified U-Boot source archive, Compact patches and
+  both OpenWrt patch sets. The OpenWrt tree, MediaTek TF-A archive and compiler are
   fetched separately by the build. See the [object inventory](boards/bpi-r3/NOTICE.md).
 - `SHA256SUMS` covers both archives. Check it against a trusted record
   for the same revision. Keep all three files together.

@@ -6,7 +6,7 @@ SD_OUT := $(abspath $(BUILD)/compact)
 compact-sources: $(addprefix $(CACHE)/,$(SD_INPUTS))
 	@printf '%s\n' $(foreach a,$(SD_INPUTS),'$(sha-$(a))  $(CACHE)/$(a)') | sha256sum -c
 
-# Recreate both build trees. The SD workaround belongs in BL2 only.
+# Recreate both build trees. Keep BL2 addressing and U-Boot bus timing patches separate.
 compact: compact-sources
 	@export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=1792273538
 	cache="$(abspath $(CACHE))"
@@ -31,6 +31,7 @@ compact: compact-sources
 	        patch -s --batch --forward -p1 -d "$$dir" < "$$p"
 	    done
 	done
+	patch -s --batch --forward --fuzz=0 -p1 -d uboot < "$$board/sd-clock.patch"
 	cp -a stock/. compact/
 	for p in order cmd; do
 	    patch -s --batch --forward --fuzz=0 -p1 -d compact < "$$board/$$p.patch"
@@ -81,7 +82,7 @@ compact-bundle:
 	cp "$$stage/build/compact"/{bl2.img,u-boot.fip,firmware.sha256} "$$stage/bpi-r3-sd/"
 	cp -r "$$stage/build/compact/licenses" "$$stage/bpi-r3-sd/"
 	cp LICENSE README.md Makefile sources.mk "$$stage/bpi-r3-source/"
-	cp boards/bpi-r3/{compact.mk,cmd.patch,order.patch,NOTICE.md,objects.sha256,firmware.sha256} "$$stage/bpi-r3-source/boards/bpi-r3/"
+	cp boards/bpi-r3/{compact.mk,cmd.patch,order.patch,sd-clock.patch,NOTICE.md,objects.sha256,firmware.sha256} "$$stage/bpi-r3-source/boards/bpi-r3/"
 	cp "$$stage/build/compact/uboot.config" "$$stage/bpi-r3-source/"
 	cp "$(CACHE)/$(UBOOT_ARCHIVE)" "$$stage/bpi-r3-source/build/cache/"
 	mkdir -p "$$stage/bpi-r3-source/openwrt"
