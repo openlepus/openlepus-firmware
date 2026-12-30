@@ -30,12 +30,20 @@ expected by the MMC core. For standard-capacity SD cards the
 after capacity detection so GPT and FIP reads use the correct unit.
 Only the compact BL2 uses these changes.
 
+### Known issues
+
+On one new 32 GB TF card, U-Boot intermittently failed to read the
+environment or FIT on cold boots and restarts. The `MMC(0)` messages
+refer to the TF slot. A USB reader also reported CRC errors on one
+insertion. The cause remains unconfirmed.
+
 The [Compact SD clock patch](boards/bpi-r3/sd-clock.patch) keeps U-Boot
 in four-bit SD default speed mode with a 25 MHz ceiling. This applies
 before the first environment read and through FIT and root filesystem
-loading. Linux negotiates its own transfer mode after boot. See
-[the hardware record](https://github.com/openlepus/openlepus/issues/328)
-for the tested cards and remaining limits.
+loading. Linux negotiates its own transfer mode after boot. With this
+change, the same card passed [seven unattended cold boots, a Web restart
+and a factory reset](https://github.com/openlepus/openlepus/issues/328#issuecomment-8212200311).
+If boot fails, power off before switching to a known-good spare.
 
 ### Review a compact firmware pair
 
