@@ -1,0 +1,14 @@
+SPDX-License-Identifier: GPL-2.0
+
+--- a/arch/arm/dts/mt7986a-bpi-r3-sd.dts
++++ b/arch/arm/dts/mt7986a-bpi-r3-sd.dts
+@@ -255,8 +255,7 @@
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&mmc0_pins_default>;
+ 	bus-width = <4>;
+-	max-frequency = <52000000>;
+-	cap-sd-highspeed;
++	max-frequency = <25000000>;
+ 	r_smpl = <1>;
+ 	vmmc-supply = <&reg_3p3v>;
+ 	vqmmc-supply = <&reg_3p3v>;
